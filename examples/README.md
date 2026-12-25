@@ -13,15 +13,22 @@ with `GetProperty`, so an item missing any of them aborts that item. `name` is t
 the parser reads for the display name; there is no `displayname` key.
 
 Optional keys: `arguments`, `target` (sbin-installer `pkg` items), `condition`
-(`architecture_x64` / `architecture_arm64`), `expectedPublisher` and `allowUnsigned`.
+(`architecture_x64` / `architecture_arm64`), `expectedPublisher`, `allowUnsigned` and
+`hash`.
 
-## Payload hashing is not implemented
+## Payload hashes
 
-There is no `hash` key. Downloaded payloads are not hash-verified today; the work is
-tracked in issue #33. Adding a `hash` field to a manifest has no effect — it is ignored,
-not enforced — so the example does not carry one. Authenticode verification of `msi` and
-`exe` installers is a separate mechanism and *is* implemented; see the signature
-verification section of the top-level README.
+`hash` is the SHA-256 of the file, as hex, optionally prefixed with `sha256:`. A download
+that does not match fails the item. The value in the example is a placeholder that matches
+no file: replace it with the digest of your own package, or the item will be refused.
+
+```powershell
+(Get-FileHash .\SampleApp.msi -Algorithm SHA256).Hash
+```
+
+An item without `hash` is not pinned. Authenticode verification of `msi` and `exe`
+installers is a separate check; see the signature verification section of the top-level
+README.
 
 ## Detection scripts
 
