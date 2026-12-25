@@ -82,8 +82,10 @@ public sealed class ConfigManager
             Config.VerboseMode = verboseMode.Value;
         if (dryRun.HasValue)
             Config.DryRun = dryRun.Value;
-        if (noDialog.HasValue)
-            Config.NoDialog = noDialog.Value;
+        // --no-dialog can only turn the dialog off: a command line without it
+        // must not undo NoDialog from policy or settings.
+        if (noDialog == true)
+            Config.NoDialog = true;
         if (!string.IsNullOrWhiteSpace(dialogTitle))
             Config.DialogTitle = dialogTitle;
         if (!string.IsNullOrWhiteSpace(dialogMessage))

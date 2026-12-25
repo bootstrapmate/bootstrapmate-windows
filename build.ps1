@@ -296,7 +296,8 @@ function Get-SigningCertThumbprint {
             return @{ Certificate = $cert; Store = "LocalMachine"; Thumbprint = $cert.Thumbprint }
         }
         
-        Write-Log "Certificate with thumbprint $($certificateThumbprint.Substring(0, 8))... not found in any store" "WARN"
+        # A named certificate is never replaced by another one found by name.
+        throw "Certificate with thumbprint $certificateThumbprint not found in CurrentUser\My or LocalMachine\My"
     }
     
     # Search for enterprise certificate by common name from environment variable
@@ -1944,8 +1945,8 @@ try {
         Write-Log "WARNING: Building unsigned executables for development only" "WARN"
         Write-Log "NEVER deploy unsigned builds to production environments" "WARN"
     } else {
-        # Try thumbprint first, then auto-detect best available cert
-        if ($Thumbprint) {
+        # A named thumbprint first, else auto-detect best available cert
+        if ($Thumbprint -or $env:CERT_THUMBPRINT) {
             $certificateInfo = Get-SigningCertThumbprint -Thumbprint $Thumbprint
         } else {
             $bestCert = Get-BestCertificate
