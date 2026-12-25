@@ -4,12 +4,12 @@ A bootstrapping tool for Windows device provisioning that downloads and installs
 
 ## Features
 
-- **Dual Phase Support**: Setup Assistant (pre-login/ESP) and Userland (post-login)
+- **Dual Phase Support**: `setupassistant` items, then `userland` items, in the same run
 - **Package Types**: MSI, EXE, PowerShell scripts, Chocolatey packages (.nupkg), sbin-installer packages (.pkg)
 - **Primary Package Manager**: sbin-installer (lightweight, fast, no cache management) with Chocolatey fallback
 - **Registry Status Tracking**: Provides completion status for Intune detection scripts
 - **Architecture Support**: x64 and ARM64 with conditional installation
-- **Admin Escalation**: Automatic privilege elevation for packages requiring admin rights
+- **Admin Escalation**: An interactive run without administrator rights offers to relaunch elevated
 
 ## Configuration
 
@@ -23,16 +23,15 @@ Before building, set up your environment variables:
 2. **Edit `.env` with your organization's settings**:
    ```bash
    # Your code signing certificate Common Name
-   ENTERPRISE_CERT_CN=Your Organization Code Signing Certificate
-   
-   # Your bootstrap manifest URL
-   BOOTSTRAP_MANIFEST_URL=https://example.com/bootstrap/management.json
+   BOOTSTRAPMATE_CERT_CN=Your Organization Code Signing Certificate
    
    # Optional: Specific certificate thumbprint
    # CERT_THUMBPRINT=1234567890ABCDEF1234567890ABCDEF12345678
    ```
 
-3. **Install your code signing certificate** in the Current User certificate store
+3. **Install your code signing certificate** in the Current User or Local Machine certificate store
+
+The build does not read a manifest URL. Set it on the device with `--url`, policy or machine settings.
 
 ## Where settings are read
 
@@ -281,9 +280,9 @@ installer project; it derives the ProductVersion.
 
 Package downloads stream to disk with no overall HTTP timeout. An attempt fails when
 no data arrives for `NetworkTimeout` seconds (default 120, range 10-600), or when it
-runs longer than 30 minutes. A stalled transfer, a network error or a 5xx response
-is retried up to three attempts in all, with 10- and 20-second waits between them. A
-4xx response is not retried. The manifest request uses the same `NetworkTimeout`.
+runs longer than 30 minutes. A stalled transfer, a network error, a 408 or a 5xx response
+is retried up to three attempts in all, with 10- and 20-second waits between them. Any
+other 4xx response is not retried. The manifest request uses the same `NetworkTimeout`.
 
 ### Payload integrity
 
@@ -382,20 +381,18 @@ The most reliable way to deploy BootstrapMate is using the signed MSI installer:
 # Deploy via Intune Win32 app using generated files:
 # - BootstrapMate-x64-VERSION.msi (signed, for x64 systems)
 # - BootstrapMate-arm64-VERSION.msi (signed, for ARM64 systems)  
-# - install-bootstrapmate.ps1 (installation script)
-# - detect-bootstrapmate.ps1 (detection script)
 # - BootstrapMate-x64-VERSION.intunewin (for direct upload)
 # - BootstrapMate-arm64-VERSION.intunewin (for direct upload)
 ```
 
 **Benefits of MSI deployment:**
-- ✅ Proper Windows Installer integration
-- ✅ **Code signed with enterprise certificate**
-- ✅ Automatic architecture detection
-- ✅ Clean uninstall capability
-- ✅ Shows in Add/Remove Programs
-- ✅ Reliable upgrade path
-- ✅ **.intunewin packages for direct Intune upload**
+- Proper Windows Installer integration
+- **Code signed with enterprise certificate**
+- Separate x64 and ARM64 packages
+- Clean uninstall capability
+- Shows in Add/Remove Programs
+- Reliable upgrade path
+- **.intunewin packages for direct Intune upload**
 
 ### Option 2: PowerShell Script Deployment
 
@@ -435,14 +432,14 @@ try {
 
 #### Program Settings
 - **Install command**: `powershell.exe -ExecutionPolicy Bypass -File install.ps1`
-- **Uninstall command**: `powershell.exe -ExecutionPolicy Bypass -Command "Remove-Item -Path 'HKLM:\SOFTWARE\BootstrapMate' -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item -Path '$env:ProgramFiles\BootstrapMate' -Recurse -Force -ErrorAction SilentlyContinue"`
+- **Uninstall command**: `powershell.exe -ExecutionPolicy Bypass -Command "Remove-Item -Path 'HKLM:\SOFTWARE\BootstrapMate' -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item -Path (Join-Path $env:ProgramFiles 'BootstrapMate') -Recurse -Force -ErrorAction SilentlyContinue"`
 - **Install behavior**: System
 - **Device restart behavior**: No specific action
 
 #### Requirements
 - **Operating system architecture**: 64-bit (or configure separate packages for x64/ARM64)
-- **Minimum operating system**: Windows 10 1903
-- **Disk space required**: 100 MB
+- **Minimum operating system**: Windows 10 1809
+- **Disk space required**: 500 MB
 - **Physical memory required**: 512 MB
 
 #### Detection Rules
@@ -486,36 +483,32 @@ In your Autopilot profile ESP settings:
 
 ### Registry Diagnostic Keys
 
-BootstrapMate creates additional registry keys for troubleshooting:
+The MSI writes these values, which help with troubleshooting. Per-phase results are under `Status`.
 
 ```
 HKLM\SOFTWARE\BootstrapMate\
 ├── LastRunVersion              # Only exists after successful completion
-├── BootstrapStatus            # InstallationStarted, Success, Failed, Error, ArchitectureMismatch
-├── InstallationStarted        # Timestamp when installation began
-├── CompletionTime            # Timestamp when bootstrap completed
-├── LastError                 # Error message if failed
-├── ErrorTime                 # Timestamp of last error
-├── InstallPath               # Where BootstrapMate was installed
-├── PackageArchitecture       # Architecture of deployed package (x64/ARM64)
-├── SystemArchitecture        # Detected system architecture code
-└── ProcessorName             # Processor name for diagnostics
+├── Version
+├── InstallPath
+├── InstallDate
+├── Architecture
+└── Status\
 ```
 
 ### Log Files
 
 BootstrapMate creates detailed logs:
 - **Location**: `C:\ProgramData\ManagedBootstrap\logs\`
-- **File name**: one file per run, `YYYY-MM-DD-HHmmss.log`
-- **Line format**: `[yyyy-MM-dd HH:mm:ss] LEVEL message` in local time, where `LEVEL` is `DEBUG`, `INFO`, `WARN` or `ERROR` padded to five characters
-- **Retention**: files older than 30 days are deleted at the start of each run
+- **Layout**: one directory per run, `YYYY-MM-DD\HHMMSS\`, holding `bootstrap.log`, `events.jsonl` and `session.json`
+- **Line format** (`bootstrap.log`): `[yyyy-MM-dd HH:mm:ss] LEVEL message` in local time, where `LEVEL` is `DEBUG`, `INFO`, `WARN` or `ERROR` padded to five characters
+- **Retention**: at the start of each run, logs older than 30 days are deleted and at most 100 run directories are kept
 
 ### Common Issues
 
 1. **Architecture Mismatch**: Deploy separate packages for x64 and ARM64
 2. **Certificate Issues**: Ensure your code signing certificate is deployed via Intune
 3. **Network Connectivity**: Manifest URL must be accessible during ESP
-4. **Permission Issues**: BootstrapMate automatically elevates to administrator
+4. **Permission Issues**: BootstrapMate needs administrator rights; an interactive run offers to relaunch elevated, and an unattended one exits `3`
 5. **sbin-installer Not Found**: Deploy sbin-installer first if using .nupkg/.pkg packages for optimal performance
 
 ### sbin-installer Troubleshooting
@@ -573,10 +566,10 @@ BootstrapMate for Windows enables IT administrators to:
 
 - **Bootstrap software deployment** during Windows Setup Assistant (OOBE)
 - **Orchestrate package installation** from any web-accessible repository
-- **Support multiple package formats** (MSI, EXE, PowerShell, Chocolatey, sbin-installer, MSIX)
+- **Support multiple package formats** (MSI, EXE, PowerShell, Chocolatey, sbin-installer)
 - **Work with any MDM solution** (Intune, JAMF Pro, Workspace ONE, etc.)
 - **Provide real-time feedback** to users and administrators
-- **Handle dependencies and ordering** automatically
+- **Order installs by package type** automatically, with cleanup scripts last
 - **Leverage sbin-installer** for fast, lightweight package management
 
 ## How It Works
@@ -584,10 +577,10 @@ BootstrapMate for Windows enables IT administrators to:
 ### Windows OOBE/Autopilot Workflow
 
 1. **MDM Trigger**: MDM system deploys BootstrapMate via Win32 app or script
-2. **First Run**: the MSI runs `managedbootstrapinstall.exe` at `InstallFinalize`
+2. **First Run**: the MSI starts the self-heal scheduled task, which runs `managedbootstrapinstall.exe --silent --no-dialog`
 3. **Configuration Download**: Downloads package manifest from configured repository
 4. **OOBE Package Installation**: Installs system-level packages during device setup
-5. **User Session Packages**: Installs the userland packages once a user session exists
+5. **Userland Packages**: Installs the userland packages next, in the same run
 6. **Exit**: the process exits, having written its status to the registry
 7. **Self-Heal**: a daily scheduled task (`BootstrapMate Self-Heal`, 03:00 as SYSTEM) re-runs the CLI so a device that missed or failed a phase converges
 
@@ -610,7 +603,7 @@ BootstrapMate is a one-shot process, not a resident service. Nothing supervises 
                                 ▼
                        ┌──────────────────┐
                        │ Software Packages│
-                       │ MSI/EXE/PS1/MSIX │
+                       │ MSI/EXE/PS1/PKG  │
                        └──────────────────┘
 ```
 
@@ -672,9 +665,6 @@ $installCommand = "managedbootstrapinstall.exe --url https://example.com/bootstr
 - **PowerShell**: `.ps1` scripts with elevation
 - **nupkg**: NuGet packages via sbin-installer (primary) or Chocolatey (fallback)
 - **pkg**: sbin-installer native packages (lightweight, fast, no cache)
-- **MSIX**: Modern Windows packages
-- **Registry**: Registry modifications
-- **File Copy**: Direct file deployment
 
 #### Package Manager Priority
 
@@ -700,14 +690,21 @@ BootstrapMate includes out of the box support for [sbin-installer](https://githu
 
 ### Deployment Options
 
-Deploy sbin-installer before using .nupkg/.pkg packages:
+Deploy sbin-installer before using .nupkg/.pkg packages.
+
+Option 1, install the MSI from the latest release (recommended):
 
 ```powershell
-# Option 1: MSI Installation (Recommended)
-Invoke-WebRequest -Uri "https://github.com/windowsadmins/sbin-installer/releases/latest/download/sbin-installer.msi" -OutFile "sbin-installer.msi"
+$arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+$release = Invoke-RestMethod -Uri "https://api.github.com/repos/windowsadmins/sbin-installer/releases/latest"
+$asset = $release.assets | Where-Object name -like "installer-$arch-*.msi"
+Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "sbin-installer.msi"
 Start-Process msiexec -ArgumentList "/i sbin-installer.msi /quiet" -Wait
+```
 
-# Option 2: Include in BootstrapMate manifest as first package
+Option 2, include it in the BootstrapMate manifest as the first package:
+
+```json
 {
   "setupassistant": [
     {
@@ -748,17 +745,13 @@ Start-Process msiexec -ArgumentList "/i sbin-installer.msi /quiet" -Wait
 - One-shot CLI, run by the MSI at install time and by a daily self-heal scheduled task
 - OOBE/Autopilot integration
 - Multiple package format support
-- Dependency resolution
 - Progress reporting
 - Error handling and retry logic
-- Cleanup and self-removal
+- Cleanup of cached downloads
 
 ### Planned Features
-- GUI progress window
 - Advanced logging and telemetry
-- Payload hash verification (Authenticode signature verification is already implemented)
 - Rollback capabilities
-- Configuration profiles
 - Integration with popular MDM systems
 
 ## Installation
@@ -775,7 +768,8 @@ managedbootstrapinstall.exe [OPTIONS]
 
 Options:
   --url <url>               URL of the bootstrapmate.json / .yaml manifest
-  --force                   Deprecated; downloads are always fresh
+  --force                   Clear the BootstrapMate and Chocolatey caches before the run
+  --headers <value>         Authorization header for manifest and package downloads
   --verbose, -v             Enable detailed logging
   --silent                  Run with no console output
   --no-dialog               Disable the progress dialog
@@ -785,6 +779,7 @@ Options:
   --pipe <name>             Named pipe for GUI output streaming
   --save-settings           Save settings to the HKLM machine settings key (administrator)
   --status                  Show current installation status
+  --last-run                Print a one-line summary of the last run
   --clear-status            Clear all installation status data
   --clear-cache             Clear caches, including failed installation files
   --reset-chocolatey        Complete Chocolatey reset
@@ -798,13 +793,11 @@ Options:
 ```
 repository/
 ├── manifest.json          # Package definitions
-├── packages/              # Package files
-│   ├── teams.msi
-│   ├── reader.exe
-│   └── scripts/
-│       └── setup.ps1
-└── config/                # Configuration files
-    └── settings.json
+└── packages/              # Package files
+    ├── teams.msi
+    ├── reader.exe
+    └── scripts/
+        └── setup.ps1
 ```
 
 ### Manifest Schema
@@ -840,9 +833,12 @@ carry `name`, `url`, `file` and `type`; the rest are optional. See
 ```
 
 `type` is one of `msi`, `exe`, `ps1`, `nupkg` or `pkg`. `condition` accepts
-`architecture_x64` or `architecture_arm64`. There is no `hash` key: payload hash
-verification is not implemented (tracked in issue #33). YAML manifests are accepted and
-converted to the same shape.
+`architecture_x64` or `architecture_arm64`. Other optional keys are `hash`
+([Payload integrity](#payload-integrity)), `expectedPublisher` and `allowUnsigned`
+([signature verification](#security-package-signature-verification)), `baseline`,
+`version`, `productCode` and `upgradeCode` ([Baseline throttle](#baseline-throttle)),
+and `ignoreChecksums` for `nupkg` items. YAML manifests are accepted and converted to
+the same shape.
 
 ## Development
 
@@ -879,7 +875,7 @@ cd bootstrapmate-windows
 2. **HTTPS**: Use HTTPS for all manifest and package URLs
 3. **Certificate Deployment**: Deploy your code signing certificate via Intune before BootstrapMate
 4. **Manifest Security**: Protect your bootstrap manifest URL from unauthorized access
-5. **Package Integrity**: Consider implementing hash verification for downloaded packages
+5. **Package Integrity**: Pin downloaded packages with the manifest `hash` key
 
 ## Best Practices
 
@@ -892,14 +888,15 @@ cd bootstrapmate-windows
 
 ### Project Structure
 
-Three projects. There is no Windows Service, and no test project yet:
+Three projects and a test project (`tests/BootstrapMate.Core.Tests`). There is no Windows Service:
 
 ```
 BootstrapMate.csproj        # CLI (managedbootstrapinstall.exe), sources at the repo root
 src/BootstrapMate.Core/     # Shared library (constants, signature verification, reporting)
 src/BootstrapMate.App/      # WinUI 3 GUI (Managed Bootstrap Install.exe), launches the CLI elevated
-installer/                  # WiX MSI: runs the CLI at InstallFinalize, registers the self-heal task
+installer/                  # WiX MSI: registers the self-heal task and starts it at install
 examples/                   # Example manifest and Intune detection scripts
+tests/                      # Unit tests for the shared library and CLI behaviour
 ```
 
 ## Contributing
@@ -923,7 +920,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Support
 
-- 📚 [Documentation](https://github.com/bootstrapmate/bootstrapmate-windows/wiki)
-- 🐛 [Issue Tracker](https://github.com/bootstrapmate/bootstrapmate-windows/issues)
-- 💬 [Discussions](https://github.com/bootstrapmate/bootstrapmate-windows/discussions)
-- 📖 [Examples](https://github.com/bootstrapmate/bootstrapmate-windows/tree/main/examples)
+- [Documentation](https://github.com/bootstrapmate/bootstrapmate-windows/wiki)
+- [Issue Tracker](https://github.com/bootstrapmate/bootstrapmate-windows/issues)
+- [Examples](https://github.com/bootstrapmate/bootstrapmate-windows/tree/main/examples)
