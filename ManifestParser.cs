@@ -1,7 +1,6 @@
 using System;
 using System.Text.Json;
-using YamlDotNet.Serialization;
-using YamlDotNet.Serialization.NamingConventions;
+using BootstrapMate.Core;
 
 namespace BootstrapMate;
 
@@ -19,7 +18,7 @@ internal static class ManifestParser
         if (IsYaml(content, url))
         {
             Logger.Debug("Detected YAML manifest format — converting to JSON");
-            var json = ConvertYamlToJson(content);
+            var json = ManifestYaml.ToJson(content);
             return JsonDocument.Parse(json);
         }
 
@@ -40,19 +39,5 @@ internal static class ManifestParser
             return true;
 
         return false;
-    }
-
-    private static string ConvertYamlToJson(string yamlContent)
-    {
-        var deserializer = new DeserializerBuilder()
-            .WithNamingConvention(UnderscoredNamingConvention.Instance)
-            .Build();
-
-        var yamlObject = deserializer.Deserialize<object>(yamlContent);
-
-        return JsonSerializer.Serialize(yamlObject, new JsonSerializerOptions
-        {
-            WriteIndented = false
-        });
     }
 }
