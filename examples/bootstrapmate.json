@@ -5,7 +5,8 @@
       "file": "SampleApp.msi",
       "url": "https://example.com/bootstrap/packages/SampleApp.msi",
       "arguments": ["/quiet", "/norestart"],
-      "type": "msi"
+      "type": "msi",
+      "hash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
     },
     {
       "name": "System Utility",
