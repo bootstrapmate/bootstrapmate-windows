@@ -12,7 +12,7 @@ try {
     $lastRunVersion = Get-ItemProperty -Path $regPath -Name "LastRunVersion" -ErrorAction Stop
     
     if ($lastRunVersion.LastRunVersion -eq $expectedVersion) {
-        Write-Host "✅ BootstrapMate completed successfully (including userland)"
+        Write-Host "BootstrapMate completed successfully (including userland)"
         Write-Host "Version: $($lastRunVersion.LastRunVersion)"
         
         # Additional userland-specific verification
@@ -37,32 +37,21 @@ try {
         
         exit 0  # Complete success
     } else {
-        Write-Host "⚠️ Version mismatch - found $($lastRunVersion.LastRunVersion), expected $expectedVersion"
+        Write-Host "Version mismatch - found $($lastRunVersion.LastRunVersion), expected $expectedVersion"
         exit 1  # Trigger reinstall
     }
 } catch {
-    Write-Host "❌ BootstrapMate not completed"
+    Write-Host "BootstrapMate not completed"
     
     # Check for partial completion or errors
     try {
         $bootstrapMateReg = Get-ItemProperty -Path $regPath -ErrorAction SilentlyContinue
         if ($bootstrapMateReg) {
-            if ($bootstrapMateReg.BootstrapStatus) {
-                Write-Host "Bootstrap status: $($bootstrapMateReg.BootstrapStatus)"
-            }
-            if ($bootstrapMateReg.LastError) {
-                Write-Host "Last error: $($bootstrapMateReg.LastError)"
-            }
-            
-            # Check individual phase status for more details
-            $setupStatus = Get-ItemProperty -Path "HKLM:\SOFTWARE\BootstrapMate\Status\SetupAssistant" -ErrorAction SilentlyContinue
-            $userlandStatus = Get-ItemProperty -Path "HKLM:\SOFTWARE\BootstrapMate\Status\Userland" -ErrorAction SilentlyContinue
-            
-            if ($setupStatus) {
-                Write-Host "Setup Assistant: $($setupStatus.Stage)"
-            }
-            if ($userlandStatus) {
-                Write-Host "Userland: $($userlandStatus.Stage)"
+            foreach ($phase in "Preflight", "SetupAssistant", "Userland") {
+                $status = Get-ItemProperty -Path "$regPath\Status\$phase" -ErrorAction SilentlyContinue
+                if ($status) {
+                    Write-Host "${phase}: $($status.Stage) $($status.LastError)"
+                }
             }
         } else {
             Write-Host "No BootstrapMate traces found - never installed"

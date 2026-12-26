@@ -61,6 +61,7 @@ jobs:
           --output publish/executables/${{ matrix.arch }}
           --self-contained true
           --verbosity minimal
+          -p:BuildTimestamp=${{ steps.version.outputs.full }}
 
       - name: Build GUI App (Managed Bootstrap Install.exe)
         run: >
@@ -70,6 +71,7 @@ jobs:
           --output publish/app/${{ matrix.arch }}
           --self-contained true
           --verbosity minimal
+          -p:BuildTimestamp=${{ steps.version.outputs.full }}
 
       - name: Generate resources.pri
         shell: pwsh

@@ -16,19 +16,16 @@ try {
     $lastRunVersion = Get-ItemProperty -Path $regPath -Name "LastRunVersion" -ErrorAction Stop
     
     if ($lastRunVersion.LastRunVersion -eq $ExpectedVersion) {
-        Write-Host "✅ BootstrapMate $ExpectedVersion completed successfully"
+        Write-Host "BootstrapMate $ExpectedVersion completed successfully"
         
         # Optional: Show additional diagnostic information
         try {
             $allProperties = Get-ItemProperty -Path $regPath -ErrorAction SilentlyContinue
-            if ($allProperties.CompletionTime) {
-                Write-Host "Completion time: $($allProperties.CompletionTime)"
+            if ($allProperties.InstallDate) {
+                Write-Host "Install date: $($allProperties.InstallDate)"
             }
-            if ($allProperties.BootstrapStatus) {
-                Write-Host "Bootstrap status: $($allProperties.BootstrapStatus)"
-            }
-            if ($allProperties.PackageArchitecture) {
-                Write-Host "Package architecture: $($allProperties.PackageArchitecture)"
+            if ($allProperties.Architecture) {
+                Write-Host "Architecture: $($allProperties.Architecture)"
             }
         }
         catch {
@@ -37,12 +34,12 @@ try {
         
         exit 0  # Found - app is installed
     } else {
-        Write-Host "⚠️ Found version $($lastRunVersion.LastRunVersion), expected $ExpectedVersion"
+        Write-Host "Found version $($lastRunVersion.LastRunVersion), expected $ExpectedVersion"
         Write-Host "This will trigger a reinstall to update to the expected version"
         exit 1  # Wrong version - trigger reinstall
     }
 } catch {
-    Write-Host "❌ BootstrapMate not found or never completed successfully"
+    Write-Host "BootstrapMate not found or never completed successfully"
     Write-Host "Registry key not found: $regPath\LastRunVersion"
     
     # Optional: Check for any BootstrapMate traces for troubleshooting
@@ -50,11 +47,11 @@ try {
         $anyBootstrapMateKey = Get-ItemProperty -Path $regPath -ErrorAction SilentlyContinue
         if ($anyBootstrapMateKey) {
             Write-Host "BootstrapMate registry key exists but LastRunVersion is missing"
-            if ($anyBootstrapMateKey.BootstrapStatus) {
-                Write-Host "Bootstrap status: $($anyBootstrapMateKey.BootstrapStatus)"
-            }
-            if ($anyBootstrapMateKey.LastError) {
-                Write-Host "Last error: $($anyBootstrapMateKey.LastError)"
+            foreach ($phase in "Preflight", "SetupAssistant", "Userland") {
+                $status = Get-ItemProperty -Path "$regPath\Status\$phase" -ErrorAction SilentlyContinue
+                if ($status) {
+                    Write-Host "${phase}: $($status.Stage) $($status.LastError)"
+                }
             }
         } else {
             Write-Host "No BootstrapMate registry traces found"

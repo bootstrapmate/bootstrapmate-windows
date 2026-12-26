@@ -12,7 +12,7 @@ try {
     $lastRunVersion = Get-ItemProperty -Path $regPath -Name "LastRunVersion" -ErrorAction Stop
     
     if ($lastRunVersion.LastRunVersion -eq $expectedVersion) {
-        Write-Host "✅ BootstrapMate ESP completed successfully"
+        Write-Host "BootstrapMate ESP completed successfully"
         Write-Host "Version: $($lastRunVersion.LastRunVersion)"
         
         # Additional ESP-specific verification
@@ -31,24 +31,21 @@ try {
         
         exit 0  # ESP completed successfully
     } else {
-        Write-Host "⚠️ Version mismatch - found $($lastRunVersion.LastRunVersion), expected $expectedVersion"
+        Write-Host "Version mismatch - found $($lastRunVersion.LastRunVersion), expected $expectedVersion"
         exit 1  # Trigger reinstall
     }
 } catch {
-    Write-Host "❌ BootstrapMate ESP not completed"
+    Write-Host "BootstrapMate ESP not completed"
     
     # Check for partial installation or errors
     try {
         $bootstrapMateReg = Get-ItemProperty -Path $regPath -ErrorAction SilentlyContinue
         if ($bootstrapMateReg) {
-            if ($bootstrapMateReg.BootstrapStatus) {
-                Write-Host "Bootstrap status: $($bootstrapMateReg.BootstrapStatus)"
-            }
-            if ($bootstrapMateReg.LastError) {
-                Write-Host "Last error: $($bootstrapMateReg.LastError)"
-            }
-            if ($bootstrapMateReg.InstallationStarted) {
-                Write-Host "Installation started: $($bootstrapMateReg.InstallationStarted)"
+            foreach ($phase in "Preflight", "SetupAssistant") {
+                $status = Get-ItemProperty -Path "$regPath\Status\$phase" -ErrorAction SilentlyContinue
+                if ($status) {
+                    Write-Host "${phase}: $($status.Stage) $($status.LastError)"
+                }
             }
         } else {
             Write-Host "No BootstrapMate traces found - never installed"

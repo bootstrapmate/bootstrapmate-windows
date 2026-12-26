@@ -499,7 +499,7 @@ namespace BootstrapMate
                         Console.WriteLine("Options:");
                         Console.WriteLine("  --url <url>     URL to the bootstrapmate.json manifest");
                         Console.WriteLine("  --headers <value>  Authorization header value for manifest/package downloads");
-                        Console.WriteLine("  --force         (Deprecated - downloads are always fresh. Cache is for inspection only)");
+                        Console.WriteLine("  --force         Clear the BootstrapMate and Chocolatey caches before the run");
                         Console.WriteLine("  --verbose, -v   Show detailed logging output");
                         Console.WriteLine("  --silent        Run completely silently (no console output)");
                         Console.WriteLine("  --no-dialog     Disable progress dialog (csharpdialog)");
@@ -3373,16 +3373,7 @@ namespace BootstrapMate
             }
             
             // Build sbin-installer command: installer --pkg <path> --target <target> [args]
-            var allArgs = new List<string>
-            {
-                "--pkg", $"\"{packagePath}\"",
-                "--target", target
-            };
-            
-            // Add any additional arguments from the package info
-            allArgs.AddRange(args);
-            
-            string arguments = string.Join(" ", allArgs);
+            string arguments = InstallerRouting.SbinArguments(packagePath, target, args);
             
             Logger.Debug($"Running {sbinPath} {arguments}");
             Logger.WriteSubProgress("Running install for", Path.GetFileName(packagePath));

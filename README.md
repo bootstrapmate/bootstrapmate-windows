@@ -366,7 +366,10 @@ the Provision code), so it shows which mode the run took.
 **Completion Registry Value** (written only after successful run):
 - `LastRunVersion`: BootstrapMate version that successfully completed (e.g., "2025.08.30.1300")
 
-**For Intune Detection**: Use `HKLM\SOFTWARE\BootstrapMate\LastRunVersion` as your detection key.
+The MSI does not write it, so it is absent until a run succeeds, and uninstall removes it.
+
+**For Intune Detection**: Use `HKLM\SOFTWARE\BootstrapMate\LastRunVersion` to require a successful run, or
+`HKLM\SOFTWARE\BootstrapMate\Version`, which the MSI writes, to require only the install.
 
 ## Intune Implementation
 
@@ -483,7 +486,7 @@ In your Autopilot profile ESP settings:
 
 ### Registry Diagnostic Keys
 
-The MSI writes these values, which help with troubleshooting. Per-phase results are under `Status`.
+These values help with troubleshooting. The MSI writes all but `LastRunVersion`. Per-phase results are under `Status`.
 
 ```
 HKLM\SOFTWARE\BootstrapMate\
