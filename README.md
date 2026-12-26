@@ -910,6 +910,10 @@ tests/                      # Unit tests for the shared library and CLI behaviou
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
+## Documentation
+
+The [wiki](https://github.com/bootstrapmate/bootstrapmate-windows/wiki) is published from the [`wiki/`](wiki) folder. Change a page there by pull request; edits made directly on the wiki are overwritten.
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
