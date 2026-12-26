@@ -113,8 +113,8 @@ affects only the GUI's Manifest Preview when unelevated. See
 
 **A setting in `HKLM\SOFTWARE\BootstrapMate\Settings` does nothing.**
 Check the policy key first: policy wins. Then check that the value is in the 64-bit view, not
-under `WOW6432Node`, which is never read. A `ManifestUrl` written by hand to the settings key
-is reset to the build's default on every MSI install or upgrade; set it by policy.
+under `WOW6432Node`, which is never read. Upgrading from a release up to v2026.10.28.1730
+removes a `ManifestUrl` from the settings key; set it by policy.
 
 **`--save-settings` reset settings I had not mentioned.**
 It writes every setting, at its default where the command line does not give one, and deletes a

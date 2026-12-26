@@ -22,10 +22,11 @@ Three things to know before you do:
 - It installs `managedbootstrapinstall.exe` and the **Managed Bootstrap Install** app into
   `C:\Program Files\BootstrapMate`, and adds that directory to the system `PATH`.
 - It registers a scheduled task, `BootstrapMate Self-Heal`, that runs daily at 03:00 as SYSTEM.
-- **It starts that task straight away.** The MSI also writes a default `ManifestUrl` into
-  `HKLM\SOFTWARE\BootstrapMate\Settings`, so installing it on a machine with network access
-  starts a real run against that default manifest. On a test machine, set your own `ManifestUrl`
-  in policy first, or expect a first run in the log that you did not ask for.
+- **It starts that task straight away.** The MSI writes no `ManifestUrl`. With none configured
+  that run installs nothing, logs `No manifest URL configured` and exits `1`. With one already
+  set by policy, installing the MSI starts a real run against it. The
+  [baseline configuration](https://github.com/bootstrapmate/bootstrapmate-windows/tree/main/examples/baseline)
+  is a starting point.
 
 Confirm the install:
 

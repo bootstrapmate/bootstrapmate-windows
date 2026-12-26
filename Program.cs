@@ -526,7 +526,8 @@ namespace BootstrapMate
                         Console.WriteLine("  2  Run completed but one or more packages failed");
                         Console.WriteLine("  3  Administrator privileges required and not obtained");
                     }
-                    return ExitSuccess;
+                    Logger.Error(ManifestRequirement.MissingMessage);
+                    return ExitFailure;
                 }
             }
             
@@ -752,8 +753,8 @@ namespace BootstrapMate
                 return await ProcessManifest(manifestUrl, forceDownload, noDialog, blurScreen, dialogTitle, dialogMessage);
             }
             
-            Console.WriteLine("ERROR: No manifest URL provided. Use --url <url> or configure via CSP policy / registry settings.");
-            return 1;
+            Logger.Error(ManifestRequirement.MissingMessage);
+            return ExitFailure;
         }
 
         /// <summary>

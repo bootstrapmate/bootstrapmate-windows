@@ -33,10 +33,9 @@ Switches are matched case-insensitively, with two exceptions: `-V` (version) and
 (verbose) differ only by case and are matched exactly. **An argument the tool does not
 recognise is an error**: it logs `Unrecognised argument: <arg>` and exits `1`.
 
-Run with no arguments at all and the tool resolves the manifest URL from policy, machine
-settings or its built-in default, and runs. Because the MSI writes a machine-level
-`ManifestUrl` and the binary carries a default, a URL is effectively always available, so a
-bare invocation performs a real run. See [Preferences](Preferences).
+Run with no arguments at all and the tool resolves the manifest URL from policy or machine
+settings, and runs. There is no built-in default: with neither set it installs nothing, logs
+`No manifest URL configured` and exits `1`. See [Preferences](Preferences).
 
 ## Summary
 

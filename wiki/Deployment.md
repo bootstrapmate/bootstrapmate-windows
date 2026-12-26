@@ -27,8 +27,7 @@ The MSI also:
 * Writes `InstallPath`, `Version`, `InstallDate`, `Architecture` and `LastRunVersion` under
   `HKLM\SOFTWARE\BootstrapMate`. `Version` and `LastRunVersion` are both the build stamp,
   `YYYY.MM.DD.HHMM`.
-* Writes the build's default `ManifestUrl` to `HKLM\SOFTWARE\BootstrapMate\Settings`, on every
-  install and upgrade. Set your own URL by policy, which wins; see [Preferences](Preferences).
+* Writes no `ManifestUrl`. Set it by policy or machine settings; see [Preferences](Preferences).
 * Creates `HKLM\SOFTWARE\BootstrapMate\Secrets` with an ACL for SYSTEM and Administrators only.
 * Gives `C:\ProgramData\ManagedBootstrap` its own ACL: owner SYSTEM, SYSTEM and Administrators
   full control, Users read. The folder is kept on uninstall, with its logs and records.
@@ -39,6 +38,18 @@ The MSI also:
 The MSI ProductVersion carries the build time to the hour, so two builds from the same hour do
 not upgrade each other, and an older MSI is refused with `A newer version of [ProductName] is
 already installed.` See [Building and Signing](Building-and-Signing#versioning).
+
+## Before upgrading
+
+Releases up to v2026.10.28.1730 came with a built-in manifest address, and their MSI wrote it to
+`HKLM\SOFTWARE\BootstrapMate\Settings\ManifestUrl`. There is no built-in address now, and the
+upgrade removes that value, including one written there by hand.
+
+**Set `ManifestUrl` by policy (`HKLM\SOFTWARE\Policies\BootstrapMate`) before you upgrade.** A
+device without one stops bootstrapping: every run, the daily scheduled task included, installs
+nothing, logs `No manifest URL configured` and exits `1`. The
+[baseline configuration](https://github.com/bootstrapmate/bootstrapmate-windows/tree/main/examples/baseline)
+is a starting point.
 
 ## What happens during install
 
@@ -68,8 +79,7 @@ schtasks /Create /TN "BootstrapMate Self-Heal" /TR "\"C:\Program Files\Bootstrap
 ```
 
 So: daily at 03:00 local time, as SYSTEM, at the highest run level, with no console output and
-no dialog. It passes no `--url`, so the manifest URL comes from policy, then machine settings,
-then the built-in default.
+no dialog. It passes no `--url`, so the manifest URL comes from policy, then machine settings.
 
 With a `preflight` stage in the manifest, this daily run is what keeps provisioned machines
 current: the preflight recognises a provisioned machine and asks for a baseline, which refreshes

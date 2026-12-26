@@ -11,9 +11,6 @@ public static class BootstrapMateConstants
     /// <summary>Registry path for machine-level settings (written by MSI / sysadmins). Highest non-policy fallback; the elevated GUI app saves here too.</summary>
     public const string MachineSettingsRegistryPath = @"SOFTWARE\BootstrapMate\Settings";
 
-    /// <summary>Canonical fallback manifest URL — used when neither CLI, policy, nor machine settings supply one.</summary>
-    public const string DefaultManifestUrl = "https://cimiancloudstorage.blob.core.windows.net/public/bootstrap/management.json";
-
     /// <summary>Registry path for status tracking.</summary>
     public const string StatusRegistryPath = @"SOFTWARE\BootstrapMate\Status";
 
