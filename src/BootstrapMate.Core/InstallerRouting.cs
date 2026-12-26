@@ -28,6 +28,20 @@ public static class InstallerRouting
         return MsiInstaller.SbinInstaller;
     }
 
+    /// <summary>The sbin-installer command line for one item: package, target, then the item's own arguments.</summary>
+    public static string SbinArguments(string packagePath, string target, IEnumerable<string> extra)
+        => string.Join(" ", new[] { "--pkg", $"\"{packagePath}\"", "--target", Quote(target) }.Concat(extra));
+
+    // Quoted only when Windows would otherwise split it. Trailing backslashes are
+    // doubled so that they do not escape the closing quote.
+    private static string Quote(string value)
+    {
+        if (!value.Any(char.IsWhiteSpace)) return value;
+        if (value.Length > 1 && value[0] == '"' && value[^1] == '"') return value;
+        var trailing = value.Length - value.TrimEnd('\\').Length;
+        return $"\"{value}{new string('\\', trailing)}\"";
+    }
+
     /// <summary>
     /// True for the sbin-installer package itself, under any of the names it is
     /// published as (<c>sbin-installer-x64-…</c>, <c>SbinInstaller-x64-…</c>) or by its

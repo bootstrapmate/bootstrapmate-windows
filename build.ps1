@@ -993,6 +993,8 @@ function Build-Architecture {
         "--self-contained", "true"
         "--verbosity", "minimal"
     )
+    # Same stamp as the MSI: the run writes it as LastRunVersion.
+    if ($versionInfo.FullVersion) { $buildArgs += "-p:BuildTimestamp=$($versionInfo.FullVersion)" }
     
     try {
         Write-Log "Running: dotnet $($buildArgs -join ' ')" "INFO"
@@ -1303,6 +1305,7 @@ function Build-AppArchitecture {
         "--self-contained", "true"
         "--verbosity", "minimal"
     )
+    if ($versionInfo.FullVersion) { $buildArgs += "-p:BuildTimestamp=$($versionInfo.FullVersion)" }
 
     try {
         Write-Log "Running: dotnet $($buildArgs -join ' ')" "INFO"

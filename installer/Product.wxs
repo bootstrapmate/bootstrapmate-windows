@@ -76,8 +76,7 @@
       <RegistryValue Root="HKLM" Key="SOFTWARE\BootstrapMate" Name="Version" Value="$(var.FullVersion)" Type="string" />
       <RegistryValue Root="HKLM" Key="SOFTWARE\BootstrapMate" Name="InstallDate" Value="[Date]" Type="string" />
       <RegistryValue Root="HKLM" Key="SOFTWARE\BootstrapMate" Name="Architecture" Value="[ProcessorArchitecture]" Type="string" />
-      <!-- LastRunVersion for Intune detection - must match version in deploy.ps1 detection rule -->
-      <RegistryValue Root="HKLM" Key="SOFTWARE\BootstrapMate" Name="LastRunVersion" Value="$(var.FullVersion)" Type="string" />
+      <!-- LastRunVersion is not written here: only a successful run writes it. -->
     </Component>
 
     <!-- ProgramData\ManagedBootstrap holds what the SYSTEM run acts on: the force file,
@@ -152,10 +151,19 @@
     <CustomAction Id="UnregisterSelfHealTask" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
                   Execute="deferred" Return="ignore" Impersonate="no" />
 
+    <!-- LastRunVersion is written by a successful run, so no component owns it and
+         uninstall has to remove it. An upgrade removes the old product's copy itself. -->
+    <SetProperty Id="RemoveLastRunVersion"
+                 Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKLM\SOFTWARE\BootstrapMate&quot; /v LastRunVersion /f /reg:64"
+                 Before="RemoveLastRunVersion" Sequence="execute" />
+    <CustomAction Id="RemoveLastRunVersion" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Return="ignore" Impersonate="no" />
+
     <InstallExecuteSequence>
       <Custom Action="RunBootstrapMate" Before="InstallFinalize" Condition="NOT REMOVE" />
       <Custom Action="RegisterSelfHealTask" After="InstallFiles" Condition="NOT REMOVE" />
       <Custom Action="UnregisterSelfHealTask" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot;" />
+      <Custom Action="RemoveLastRunVersion" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
     </InstallExecuteSequence>
 
     <!-- Environment Variable Component -->
