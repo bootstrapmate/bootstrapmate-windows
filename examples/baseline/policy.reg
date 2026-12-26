@@ -1,0 +1,34 @@
+Windows Registry Editor Version 5.00
+
+; Baseline BootstrapMate policy. Importing it as it is sets ManifestUrl and nothing else.
+; Change the URL to where your manifest is served. To manage another setting, remove the
+; semicolon in front of it: a setting in this key wins over machine settings and is read-only
+; in the app. The values shown are the defaults or made-up examples.
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\BootstrapMate]
+
+"ManifestUrl"="https://example.com/bootstrap/management.json"
+;"AuthorizationHeader"="Bearer EXAMPLE-TOKEN"
+
+;"SilentMode"=dword:00000000
+;"VerboseMode"=dword:00000000
+;"DryRun"=dword:00000000
+
+;"EnableDialog"=dword:00000001
+;"NoDialog"=dword:00000000
+;"DialogTitle"="Setting Up Your Device"
+;"DialogMessage"="Please wait while we install required software..."
+;"DialogIcon"="C:\\ProgramData\\Example\\icon.png"
+;"DialogAuthKeyPath"="C:\\ProgramData\\ManagedNotifications\\authkey"
+;"BlurScreen"=dword:00000000
+
+;"CustomInstallPath"="C:\\Program Files\\BootstrapMate"
+;"NetworkTimeout"=dword:00000078
+;"BaselineMinIntervalHours"=dword:00000090
+
+;"ReportingUrl"="https://example.com/bootstrap/report"
+;"ReportingHeader"="Bearer EXAMPLE-TOKEN"
+
+;"VerifyPackageSignatures"=dword:00000001
+;"ExpectedPublisher"="Example Publisher"
+;"AllowUnsigned"=dword:00000000

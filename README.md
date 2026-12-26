@@ -11,6 +11,17 @@ A bootstrapping tool for Windows device provisioning that downloads and installs
 - **Architecture Support**: x64 and ARM64 with conditional installation
 - **Admin Escalation**: An interactive run without administrator rights offers to relaunch elevated
 
+## Before upgrading
+
+Releases up to v2026.10.28.1730 came with a built-in manifest address, and their MSI wrote it to
+`HKLM\SOFTWARE\BootstrapMate\Settings\ManifestUrl`. There is no built-in address now, and the
+upgrade removes that value, including one written there by hand.
+
+**Set `ManifestUrl` by policy (`HKLM\SOFTWARE\Policies\BootstrapMate`) before you upgrade.** A
+device without one stops bootstrapping: every run, the daily scheduled task included, installs
+nothing, logs `No manifest URL configured` and exits `1`. The
+[baseline configuration](examples/baseline) is a starting point.
+
 ## Configuration
 
 Before building, set up your environment variables:
@@ -34,6 +45,10 @@ Before building, set up your environment variables:
 The build does not read a manifest URL. Set it on the device with `--url`, policy or machine settings.
 
 ## Where settings are read
+
+There is no default manifest. Until `ManifestUrl` is set by policy or machine settings, or `--url`
+is passed, a run installs nothing, says so and exits `1` without contacting any address. The
+[baseline configuration](examples/baseline) has a manifest and a policy template to start from.
 
 Settings come from policy (`HKLM\SOFTWARE\Policies\BootstrapMate`, written by Intune or Group
 Policy) and then machine settings (`HKLM\SOFTWARE\BootstrapMate\Settings`). Both are read from

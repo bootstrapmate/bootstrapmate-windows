@@ -45,8 +45,8 @@ with no extension works, because of the content test.
 
 ## Hosting and fetching
 
-Host the manifest over HTTPS at a stable URL. The URL comes from, in increasing precedence: the
-value compiled into the binary, `ManifestUrl` under `HKLM\SOFTWARE\BootstrapMate\Settings`,
+Host the manifest over HTTPS at a stable URL. There is no built-in address. The URL comes from,
+in increasing precedence: `ManifestUrl` under `HKLM\SOFTWARE\BootstrapMate\Settings`,
 `ManifestUrl` under `HKLM\SOFTWARE\Policies\BootstrapMate`, or `--url`. See
 [Preferences](Preferences) and the [Command Line Reference](Command-Line-Reference).
 

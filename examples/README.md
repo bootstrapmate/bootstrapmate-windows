@@ -1,5 +1,19 @@
 # Manifest examples
 
+## Baseline configuration
+
+BootstrapMate has no built-in manifest. `baseline/` holds a neutral starting point:
+
+- `baseline/manifest.json` is a valid manifest that installs nothing. Serve it from your own
+  host, then add your items to it.
+- `baseline/policy.reg` lists every policy setting. Imported unchanged it sets only
+  `ManifestUrl`, to a made-up address that you replace with yours.
+
+A device with no `ManifestUrl` installs nothing, logs which setting is missing and exits `1`,
+without contacting any address.
+
+## A manifest with items
+
 `bootstrapmate.json` is a minimal, working manifest. Point the CLI at a copy of it:
 
 ```powershell

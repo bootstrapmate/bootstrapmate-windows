@@ -6,9 +6,8 @@ a host, what it does not enforce, and how to check a host before you point a fle
 
 ## The manifest URL
 
-Set the URL once, in policy, rather than passing `--url` on every invocation. The MSI writes
-the build's default URL to the machine settings key on every install and upgrade, so policy is
-the place that holds. See [Preferences](Preferences). A single absolute URL is fetched per run.
+Set the URL once, in policy, rather than passing `--url` on every invocation. There is no
+built-in address and the MSI writes none. See [Preferences](Preferences). A single absolute URL is fetched per run.
 
 Requirements the client imposes:
 

@@ -10,11 +10,10 @@ source. This page is the reference for every value name, where it lives and what
 `ConfigManager` builds one effective configuration per run. Sources are applied lowest first,
 so a later source overwrites an earlier one:
 
-1. The default manifest URL compiled into the binary
-2. `HKLM\SOFTWARE\BootstrapMate\Settings`
-3. `HKLM\SOFTWARE\Policies\BootstrapMate`, the policy and Intune CSP key
-4. `HKLM\SOFTWARE\BootstrapMate\Secrets`, for `AuthorizationHeader` and `ReportingHeader` only
-5. Command-line switches
+1. `HKLM\SOFTWARE\BootstrapMate\Settings`
+2. `HKLM\SOFTWARE\Policies\BootstrapMate`, the policy and Intune CSP key
+3. `HKLM\SOFTWARE\BootstrapMate\Secrets`, for `AuthorizationHeader` and `ReportingHeader` only
+4. Command-line switches
 
 Policy beats machine settings, and a command-line switch beats both. Both keys are read from
 the 64-bit registry view only. A copy of the settings key under `WOW6432Node` is stale: the
@@ -65,7 +64,7 @@ redacts `--headers` from every command line it logs.
 
 | Key | Type | Default | Summary |
 |---|---|---|---|
-| `ManifestUrl` | String | built-in default URL | The manifest to download and run |
+| `ManifestUrl` | String | none | The manifest to download and run |
 | `AuthorizationHeader` | String | none | `Authorization` header, sent to the manifest host only |
 | `SilentMode` | Boolean | `0` | No console output |
 | `VerboseMode` | Boolean | `0` | Debug lines on the console |
@@ -91,15 +90,15 @@ redacts `--headers` from every command line it logs.
 ### `ManifestUrl`
 
 * **Type**: String
-* **Default**: a URL compiled into the build
+* **Default**: none
 * **Policy aliases**: `ManifestUrl`, `url`, `jsonUrl`, `JsonUrl`, `ConfigURL`, `BootstrapUrl`
 
 The URL BootstrapMate downloads and runs. Setting it removes the need to pass `--url`.
 
-The MSI writes the build's default URL to `HKLM\SOFTWARE\BootstrapMate\Settings\ManifestUrl`
-on every install and upgrade, so a URL is always resolvable and a value you write to that key
-by hand is reset on the next upgrade. Set your own URL through policy, which wins over
-settings. See [Serving Manifests and Packages](Serving-Manifests-and-Packages).
+There is no built-in address and the MSI writes none. Until it is set, a run installs nothing,
+logs `No manifest URL configured` and exits `1` without contacting any address. The
+[baseline configuration](https://github.com/bootstrapmate/bootstrapmate-windows/tree/main/examples/baseline)
+has a manifest that installs nothing and a policy template with every setting. See [Serving Manifests and Packages](Serving-Manifests-and-Packages).
 
 ### `AuthorizationHeader`
 

@@ -8,7 +8,8 @@ namespace BootstrapMate.Core;
 ///   2. Intune CSP / Group Policy (HKLM\SOFTWARE\Policies\BootstrapMate)
 ///   3. Machine settings (HKLM\SOFTWARE\BootstrapMate\Settings) — written by the MSI,
 ///      by sysadmins, and by the GUI app when it runs elevated
-///   4. DefaultManifestUrl baked into the binary
+///
+/// There is no default manifest URL: unset stays unset.
 ///
 /// There is deliberately no per-user settings source: every setting lives where only an
 /// administrator can change it.
@@ -199,15 +200,8 @@ public sealed class ConfigManager
         var management = ManagementDetector.Instance;
         RetiredSettingsPresent.Clear();
 
-        // Lowest priority first: baked-in default → HKLM machine → CSP policy.
+        // Lowest priority first: HKLM machine → CSP policy.
         // Higher-priority sources overwrite earlier ones; CLI runs last from caller.
-        if (string.IsNullOrWhiteSpace(Config.ManifestUrl) &&
-            !string.IsNullOrWhiteSpace(BootstrapMateConstants.DefaultManifestUrl))
-        {
-            Config.ManifestUrl = BootstrapMateConstants.DefaultManifestUrl;
-            ManifestUrlSource = ConfigSource.Default;
-        }
-
         LoadFromMachineRegistry();
         LoadFromManagement(management);
         LoadSecrets();

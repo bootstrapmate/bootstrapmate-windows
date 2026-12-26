@@ -37,8 +37,8 @@ those.
 
 ## The MSI and the scheduled task
 
-The MSI installs both binaries, adds the install directory to `PATH`, writes install metadata and
-a default `ManifestUrl` under `HKLM\SOFTWARE\BootstrapMate`, locks down
+The MSI installs both binaries, adds the install directory to `PATH`, writes install metadata
+under `HKLM\SOFTWARE\BootstrapMate`, locks down
 `C:\ProgramData\ManagedBootstrap` and the credential key, and registers a scheduled task named
 `BootstrapMate Self-Heal`. The task runs daily at 03:00 as SYSTEM with `--silent --no-dialog`.
 The MSI starts that task once during installation rather than starting the CLI itself, because a
